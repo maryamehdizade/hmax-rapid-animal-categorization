@@ -1,0 +1,11 @@
+subject,block,trial,filename,true_label,category,condition,choice,correct,confidence,decision_time_ms
+s1,1,1,Targets/FarBody/F_N130047.jpg,Animal,Far-Body,clean,Animal,1,10,5433
+s1,1,2,Targets/CloseBody/B_N107030.jpg,Animal,Near-Body,clean,Animal,1,100,3283
+s1,1,3,Targets/MediumBody/M_N173021.jpg,Animal,Middle-Body,clean,Non-Animal,0,40,4300
+s1,1,4,Distractors/Heads/Hda_obj404.jpg,Non-Animal,Head,clean,Non-Animal,1,40,1117
+s1,1,5,Targets/Heads/H_N49032.jpg,Animal,Head,clean,Non-Animal,0,40,1283
+s1,1,6,Distractors/Heads/Hdn_natu729.jpg,Non-Animal,Head,clean,Non-Animal,1,60,1233
+s1,1,7,Distractors/FarBody/Fdn_nat194.jpg,Non-Animal,Far-Body,clean,Non-Animal,1,60,1199
+s1,1,8,Targets/FarBody/F_N160050.jpg,Animal,Far-Body,clean,Animal,1,100,1067
+s1,1,9,Targets/FarBody/F_N103058.jpg,Animal,Far-Body,clean,Animal,1,100,3367
+s1,1,10,Targets/CloseBody/B_N103086.jpg,Animal,Near-Body,clean,Non-Animal,0,60,2267
