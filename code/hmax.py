@@ -8,8 +8,9 @@ over a spatial window and over that band's two neighboring filter sizes.
 S2 compares L2-normalized patches of C1 with prototypes using Gaussian
 tuning. C2 keeps one global maximum per prototype.
 
-Call ``fit`` with training images only. The stored prototypes are then applied
-unchanged to every later image.
+Call ``fit`` with training images only, or install a saved bank with
+``use_prototypes``. The stored prototypes are then applied unchanged to
+every later image.
 """
 
 from __future__ import annotations
@@ -271,7 +272,11 @@ def _build_kernels() -> list[np.ndarray]:
 
 
 class HMAX:
-    """S1–C2 model with S2 prototypes fit on the images passed to ``fit``."""
+    """S1–C2 model with S2 prototypes fit on the images passed to ``fit``.
+
+    ``use_prototypes`` installs a bank saved from an earlier fit and does not
+    sample new patches.
+    """
 
     def __init__(
         self,
@@ -295,13 +300,13 @@ class HMAX:
 
     @property
     def n_features(self) -> int:
-        """Length of every C2 vector. Available after ``fit``."""
+        """Length of every C2 vector. Available after ``fit`` or ``use_prototypes``."""
         prototypes = self._require_fit()
         return sum(patches.shape[0] for patches in prototypes.values())
 
     @property
     def prototypes(self) -> dict[int, np.ndarray]:
-        """S2 prototypes stored by ``fit``, keyed by patch size.
+        """S2 prototypes stored by ``fit`` or ``use_prototypes``, keyed by patch size.
 
         Each array has shape
         ``(n_prototypes, n_orientations, patch_size, patch_size)``.
@@ -346,6 +351,59 @@ class HMAX:
         self._prototypes = prototypes
         return self
 
+    def use_prototypes(self, prototypes: dict[int, np.ndarray]) -> HMAX:
+        """Install S2 prototypes saved from an earlier ``fit``.
+
+        ``prototypes`` maps each patch size to an array of shape
+        ``(n_prototypes, n_orientations, patch_size, patch_size)``. Every
+        patch size must be present, and every array must contain the same
+        number of prototypes. This does not sample new patches.
+        """
+        if not isinstance(prototypes, dict):
+            raise TypeError(
+                f"prototypes must be a dict of arrays, got {type(prototypes).__name__}"
+            )
+        try:
+            provided = {
+                int(patch_size): patches for patch_size, patches in prototypes.items()
+            }
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                f"prototype keys must be patch sizes, got {tuple(prototypes)}"
+            ) from error
+        if set(provided) != set(self.patch_sizes):
+            raise ValueError(
+                f"prototypes must be keyed by patch sizes {self.patch_sizes}, "
+                f"got {tuple(sorted(provided))}"
+            )
+        stored: dict[int, np.ndarray] = {}
+        count: int | None = None
+        for patch_size in self.patch_sizes:
+            patches = np.array(provided[patch_size], dtype=np.float64, copy=True)
+            expected_tail = (N_ORIENTATIONS, patch_size, patch_size)
+            if patches.ndim != 4 or patches.shape[1:] != expected_tail:
+                raise ValueError(
+                    f"patch size {patch_size} has shape {patches.shape}, "
+                    f"expected (n, {N_ORIENTATIONS}, {patch_size}, {patch_size})"
+                )
+            if patches.shape[0] < 1:
+                raise ValueError(f"patch size {patch_size} has no prototypes")
+            if count is None:
+                count = int(patches.shape[0])
+            elif patches.shape[0] != count:
+                raise ValueError(
+                    f"patch size {patch_size} has {patches.shape[0]} prototypes, "
+                    f"expected {count}"
+                )
+            if not np.isfinite(patches).all():
+                raise ValueError(f"non-finite prototypes at patch size {patch_size}")
+            stored[patch_size] = np.ascontiguousarray(patches)
+        if count is None:
+            raise ValueError("prototypes did not include a patch size")
+        self._prototypes = stored
+        self.prototypes_per_size = count
+        return self
+
     def stages(self, image: np.ndarray) -> HMAXStages:
         """Run S1, C1, S2, and C2 with the prototypes stored by ``fit``."""
         prototypes = self._require_fit()
@@ -367,7 +425,10 @@ class HMAX:
 
     def _require_fit(self) -> dict[int, np.ndarray]:
         if self._prototypes is None:
-            raise RuntimeError("call fit on training images before extracting features")
+            raise RuntimeError(
+                "call fit on training images, or use_prototypes, "
+                "before extracting features"
+            )
         return self._prototypes
 
     def _s1(self, image: np.ndarray) -> list[np.ndarray]:
