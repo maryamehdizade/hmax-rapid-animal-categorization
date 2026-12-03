@@ -1,0 +1,108 @@
+Trial logs
+
+results/behavioral/<subject>_trials.csv is one session. One row is one
+trial. practice_trials.csv is a dry run and is not in the graded
+summaries. The subject ids in these files are anonymous codes. The files
+do not contain names.
+
+Columns
+
+subject
+    Anonymous id typed at the start of the session.
+
+block
+    Block number, from 1 to 10. Each block has 120 trials. Blocks 1–5 are
+    training images. Blocks 6–10 are test images. Block 9 is the one noise
+    block. Block 10 is the one rotation block.
+
+trial
+    Trial number inside the block, from 1 to 120.
+
+filename
+    Path of the image under data/images, for example
+    Targets/FarBody/F_N130047.jpg.
+
+true_label
+    Animal or Non-Animal.
+
+category
+    Head, Near-Body, Middle-Body, or Far-Body.
+
+condition
+    original, noise, or rotation.
+    One early log used the word clean for unedited pictures. clean and
+    original are the same condition. The summary reads clean as original,
+    so those trials stay in the original condition. They are not dropped
+    and they are not counted twice.
+
+choice
+    Animal for the left arrow, Non-Animal for the right arrow.
+    Blank if the trial ended before a choice. A blank choice is not scored
+    as incorrect.
+
+correct
+    1 if choice equals true_label, 0 if it does not.
+    Blank when choice is blank.
+
+confidence
+    Whole number from 0 to 100, typed after the choice and stored on that
+    trial. Blank if the trial ended before the rating was entered.
+    The screen says to type a confidence from 0 to 100 and press Enter.
+    It does not define 0 or 100.
+
+decision_time_ms
+    Milliseconds from the onset of the choice screen until the arrow key.
+    Blank when there is no choice. This is the choice-screen time. It is
+    not the time from the picture.
+
+Confidence response time
+
+The rating is a separate response after the choice. The time spent typing
+it was not recorded. There is no confidence-response-time column.
+
+Missing values
+
+A blank cell is missing. It is not a zero and it is not an incorrect
+answer. Escape during a trial is what leaves choice, correct, confidence,
+and decision_time_ms blank. The two finished sessions in this folder have
+a choice, a rating, and a decision time on every row, so those columns
+are filled.
+
+confidence_sd.csv
+
+This is not a trial log. One row is one subject, one condition, and one
+category, using blocks 6–10 only, with clean already read as original.
+n_confidence is the number of ratings in that cell. confidence is their
+mean. confidence_sd is the sample standard deviation of those ratings
+(ddof=1). The category All is every test trial in that condition.
+subject_summary.csv is the notebook summary and does not include this
+standard deviation.
+
+Prediction files
+
+results/model/predictions.csv is the clean test set, one row per image.
+results/model/robustness_predictions.csv is those images under noise and
+under rotation. It has a condition column, noise or rotation.
+predictions.csv also has the PCA classifiers. Those columns start with
+svm_pca_ or mlp_pca_.
+
+For each classifier the probability columns are:
+
+P(animal)
+    svm_p_animal or mlp_p_animal. Estimated probability that the image is
+    an animal.
+
+P(non-animal)
+    svm_p_nonanimal or mlp_p_nonanimal. The two class probabilities add
+    to 1.
+
+Cmodel
+    svm_cmodel or mlp_cmodel. Probability of the class the model chose,
+    the larger of the two class probabilities. It runs from 0.5 to 1.
+
+margin
+    svm_margin or mlp_margin. Absolute difference of the two class
+    probabilities. It equals 2 * Cmodel - 1.
+
+The predicted column (svm_predicted or mlp_predicted) is Animal or
+Non-Animal. filename, true_label, and category match the trial log.
